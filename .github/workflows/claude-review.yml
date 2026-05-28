@@ -1,0 +1,35 @@
+name: Claude Code Review
+
+# Required secrets (configure in repo Settings > Secrets and variables > Actions):
+#   ANTHROPIC_API_KEY - Your Anthropic API key from https://console.anthropic.com/
+#
+# This workflow automatically reviews every pull request when opened or updated.
+# Claude will post inline review comments on the PR diff.
+#
+# Prerequisites:
+#   Install the Claude GitHub App at https://github.com/apps/claude to your repo.
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      # Read access to checkout the code
+      contents: read
+      # Write access to post review comments on the PR
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Claude Code Review
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Use the official code-review plugin from Anthropic's plugin marketplace
+          plugin_marketplaces: "https://github.com/anthropics/claude-code.git"
+          plugins: "code-review@claude-code-plugins"
+          prompt: "/code-review:code-review ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
